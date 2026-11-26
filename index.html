@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Il libro da toccare</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: buffo, da mensa aziendale, ma con contenuti seri sotto
+   IDEA: un libro gioco: ogni materiale è un personaggio col casco e una superficie da lavorare con le dita
+   PICTURE: tavola da piallare, cemento da mescolare e firmare, statua da spolverare, muro da costruire, Gino da vestire
+   COLOUR and TYPE: colori dei materiali (legno, grigio cemento, marmo, cotto) + giallo casco; Baloo 2
+   LAYOUT: pagine sfogliabili; personaggio con fumetto, area di gioco grande, compiti, carte che si aprono */
+:root{color-scheme:light dark;--bg:light-dark(#fbf4e6,#1a1610);--ink:light-dark(#22190f,#f6eedf);--soft:light-dark(#6b5d4a,#bfb29d);--card:light-dark(#fff,#262017);--y:#f4b400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(28px,5vw,42px)}
+header{padding:18px max(5vw,16px) 4px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px max(5vw,16px) 12px}
+button{font:inherit;font-weight:800;cursor:pointer}
+nav button,.pager button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid currentColor;background:transparent;color:var(--ink);flex:none}
+nav button[aria-current=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.book{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth}
+.page{flex:0 0 100%;scroll-snap-align:start;padding:0 max(5vw,16px) 24px}
+.inner{max-width:1000px;margin:auto;display:grid;gap:16px}
+.top{display:flex;gap:14px;align-items:center}
+.mas{width:clamp(96px,22vw,140px);flex:none;cursor:pointer;touch-action:manipulation}
+.mas.wob{animation:wob .6s}
+@keyframes wob{25%{transform:rotate(-9deg) scale(1.08)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
+.bub{position:relative;background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:12px 16px;font-weight:500;font-size:18px}
+.bub::before{content:"";position:absolute;left:-14px;top:50%;border:10px solid transparent;border-right-color:var(--ink);transform:translateY(-50%)}
+.stage{position:relative;height:clamp(270px,50vh,440px);border-radius:22px;overflow:hidden;border:4px solid var(--ink);touch-action:none;box-shadow:6px 6px 0 var(--ink)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage.shake{animation:sh .25s}
+@keyframes sh{30%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
+.tip{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);padding:6px 12px;border-radius:12px;background:#000b;color:#fff;font-weight:500;pointer-events:none}
+.act{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;min-height:56px;padding:0 22px;border-radius:28px;border:3px solid #000;background:var(--y);color:#000;font-size:19px;display:none;touch-action:manipulation;box-shadow:4px 4px 0 #000;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:translateX(-50%) scale(1.08)}}
+.tasks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tasks li{padding:6px 14px;border-radius:18px;background:var(--card);border:2px dashed var(--soft)}
+.tasks li.ok{border:2px solid var(--c);background:var(--c);color:#fff}
+.tasks li.ok::before{content:"✓ "}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cards[hidden]{display:none}
+.env{background:var(--card);border-radius:18px;border:3px solid var(--c);overflow:hidden;animation:pop .5s backwards}
+.env:nth-child(2){animation-delay:.12s}.env:nth-child(3){animation-delay:.24s}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+.env>button{width:100%;min-height:56px;border:0;background:var(--c);color:#fff;font-size:20px;text-align:left;padding:8px 16px}
+.env ul{margin:0;padding:12px 16px 14px 34px;display:grid;gap:6px}
+.env ul[hidden]{display:none}
+.pager{display:flex;justify-content:space-between;gap:10px;padding:0 max(5vw,16px) 20px;max-width:1090px;margin:auto}
+small{color:var(--soft);display:block;padding:0 max(5vw,16px) 28px;max-width:1090px;margin:auto}
+.cover{display:grid;gap:14px;padding-top:8px}
+.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.crew button{background:none;border:0;padding:0;color:var(--ink);display:grid;justify-items:center}
+.crew svg{width:100%;max-width:150px;animation:hop 1.6s ease-in-out infinite}
+.crew button:nth-child(2) svg{animation-delay:.2s}.crew button:nth-child(3) svg{animation-delay:.4s}.crew button:nth-child(4) svg{animation-delay:.6s}
+@keyframes hop{50%{transform:translateY(-10px)}}
+.kit{display:flex;flex-wrap:wrap;gap:8px}
+.kit button{min-height:48px;padding:0 16px;border-radius:24px;border:3px solid var(--ink);background:var(--card);color:var(--ink)}
+.kit button.on{background:#2e8b57;color:#fff;border-color:#2e8b57}
+.gino{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:center}
+.gino svg{width:100%;max-height:420px}
+.ls{opacity:0;transition:opacity .3s}.ls.on{opacity:1}
+.info{background:var(--card);border-radius:18px;padding:16px 20px}
+.info ul{margin:6px 0 0;padding-left:20px;display:grid;gap:6px}
+@media(max-width:600px){.gino{grid-template-columns:1fr}.bub{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.book{scroll-behavior:auto}}
+</style></head><body>
+<header><h1>Il libro da toccare</h1></header>
+<nav id="nav" aria-label="Pagine"></nav>
+<main class="book" id="book"></main>
+<div class="pager"><button id="prev">← Indietro</button><button id="next">Avanti →</button></div>
+<small>Contenuti di esempio a scopo formativo, da verificare con i CCNL e il documento di valutazione dei rischi della propria azienda. Alza il volume; su Android il telefono vibra anche.</small>
+<script>
+{
+const DIR=['Ogni settore ha il suo contratto nazionale (CCNL), firmato per i lavoratori da FILCA CISL con FILLEA CGIL e FENEAL UIL: minimi, orari, turni, ferie, permessi.','In azienda la RSU tratta il contratto integrativo: premio di risultato, organizzazione del lavoro, welfare.','Il Rappresentante dei lavoratori per la sicurezza (RLS) va consultato sulla valutazione dei rischi.','La formazione sulla sicurezza è obbligatoria, in orario di lavoro e a carico dell\'azienda.'];
+const M={
+legno:{n:'Legno',c:'#9a5b2a',fill:'#c98a4b',title:'Pialla e bussa',tip:'Striscia il dito per piallare. Tocca per bussare.',tasks:['Pialla la tavola','Bussa 3 volte'],
+ hi:'Ciao, sono Tronchino! Piallami pure, soffro solo un po\' il solletico.',
+ jokes:['Io non mi offendo: al massimo mi scheggio.','Sono di quercia: duro fuori, polveroso dentro. Aspiratore acceso!','Piano con la pialla, ho appena fatto la piega!','Mi dicono che sono legnoso. Io dico: stagionato.'],
+ lav:['Taglio, essiccazione, piallatura, levigatura, incollaggio, verniciatura.','Prodotti: mobili, serramenti, pavimenti, pannelli, legno lamellare.','Macchine: sega circolare e a nastro, pialla, toupie, centri di lavoro CNC.'],
+ ris:['Polveri di legno duro (quercia, faggio): cancerogene. Aspirazione localizzata e FFP2/FFP3.','Tagli e schiacciamenti: le protezioni delle macchine non si tolgono mai.','Rumore e solventi delle vernici: cuffie, cabine aspirate, schede di sicurezza.']},
+cemento:{n:'Cemento',c:'#5f656c',fill:'#cfcabd',title:'Mescola e firma',tip:'Fai dei cerchi col dito per mescolare.',tasks:['Mescola (3 giri)','Firma nel cemento fresco'],
+ hi:'Sono Sacchetto, cemento tipo II. Mescolami bene, che se no faccio i grumi.',
+ jokes:['Non mettermi fretta: io faccio presa con calma.','Sono grigio, ma ho una vita piena di impasti.','Guanti, per favore: il mio abbraccio brucia.','Ho un carattere forte. Chiedete al calcestruzzo.'],
+ lav:['Calcare e argilla cotti nel forno a circa 1450 °C: nasce il clinker.','Il clinker si macina con gesso e aggiunte, va nei silos e parte sfuso o in sacchi.','Ciclo continuo: turni, sala controllo, manutenzione del forno nelle fermate.'],
+ ris:['Polvere e silice cristallina respirabile: abbattimento a umido, aspirazione, sorveglianza sanitaria.','Cemento bagnato sulla pelle: ustioni chimiche e dermatiti da cromo. Guanti e tuta.','Calore, rumore, lavori in quota e in spazi confinati: permessi di lavoro e formazione.']},
+lapidei:{n:'Lapidei',c:'#4f6a87',fill:'#ecebef',title:'Spolvera il capolavoro',tip:'Gratta via la polvere: sotto c\'è una statua.',tasks:['Scopri la statua','Metti la mascherina'],
+ hi:'Sono Sassolino, marmo di prima scelta. Là sotto c\'è un capolavoro, scavaci!',
+ jokes:['Michelangelo diceva che la statua è già dentro. Anche la silice, però: mascherina!','Ho un cuore tenero. No, ok, è marmo anche quello.','Non sono duro, sono solo ben levigato.','Lavorare a umido: io ci sto, la polvere no.'],
+ lav:['In cava: tagli con filo diamantato e ribaltamento delle bancate.','In laboratorio: segagione in lastre, lucidatura, taglio a misura, frese e robot.','Prodotti: lastre, pavimenti, rivestimenti, arredo, scultura, restauro.'],
+ ris:['Silice cristallina, soprattutto con granito, quarzite e agglomerati: lavorare a umido e misurare.','In cava: caduta di blocchi e dall\'alto, mezzi pesanti. Il piano di coltivazione si rispetta.','Vibrazioni mano-braccio e rumore: rotazione delle mansioni, utensili antivibranti.']},
+laterizi:{n:'Laterizi',c:'#b5462c',fill:'#c4553a',title:'Tira su il muro',tip:'Tocca per posare un mattone. Tieni premuto: arriva la gru!',tasks:['Costruisci il muro'],
+ hi:'Sono Mattonella. Un mattone alla volta si fa un muro, un iscritto alla volta un sindacato.',
+ jokes:['Sono cotto. A mille gradi, letteralmente.','Non sono un mattone: sono un laterizio con aspirazioni.','Mi hanno trafilato da piccolo, ma sono venuto su bene.','Muro a secco? No grazie, io la malta la voglio.'],
+ lav:['Argilla estratta, fatta maturare, impastata e trafilata nella forma voluta.','Essiccazione e cottura in forno a tunnel tra circa 900 e 1100 °C.','Mattoni, blocchi, tegole, coppi, cotto; linee molto automatizzate con robot.'],
+ ris:['Polvere di argilla e silice: aspirazione e pulizia a umido, mai con l\'aria compressa.','Robot e carrelli: aree delimitate e blocco delle macchine prima di intervenire.','Calore vicino ai forni: pause, acqua, turni organizzati d\'estate.']}};
+const KEYS=Object.keys(M);
+const pages=[['copertina','Copertina'],...KEYS.map(k=>[k,M[k].n]),['gino','Vesti Gino'],['sindacato','Sindacato']];
+/* ---------- audio e vibrazione ---------- */
+let ac;const A=()=>{try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}};
+function noise(dur,f,type,vol){const a=A();if(!a)return;const b=a.createBuffer(1,a.sampleRate*dur,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const n=a.createBufferSource();n.buffer=b;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;const g=a.createGain();g.gain.value=vol||.3;n.connect(fl).connect(g).connect(a.destination);n.start()}
+function tone(f,dur,type,vol,f2,delay){const a=A();if(!a)return;const t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)}
+const S={knock:()=>{tone(190,.12,'sine',.6,90);noise(.05,1200,'bandpass',.3)},thunk:()=>{tone(110,.18,'triangle',.5,60);noise(.08,500,'lowpass',.4)},
+ giggle:()=>{for(let i=0;i<5;i++)tone(600+i*90,.09,'square',.08,700+i*120,i*.09)},cough:()=>{noise(.12,350,'lowpass',.8);setTimeout(()=>noise(.15,300,'lowpass',.7),180)},
+ ding:()=>{tone(880,.4,'sine',.3);tone(1320,.6,'sine',.25,null,.12);tone(1760,.7,'sine',.2,null,.24)},boing:()=>tone(160,.45,'sine',.4,520),slosh:()=>noise(.18,260,'lowpass',.35),
+ pop:()=>tone(500,.08,'sine',.3,900)};
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+/* ---------- personaggi ---------- */
+function body(k){
+ if(k==='legno')return '<rect x="18" y="34" width="84" height="70" rx="16" fill="#c98a4b" stroke="#5a2e0e" stroke-width="4"/><path d="M28 50q30-6 64 2M26 92q34 6 66-4" stroke="#8a4f22" stroke-width="3" fill="none"/><ellipse cx="88" cy="70" rx="7" ry="4" fill="#8a4f22"/>';
+ if(k==='cemento')return '<path d="M24 38q36-14 72 0l6 62q-42 12-84 0z" fill="#d9d3c3" stroke="#4a4e54" stroke-width="4"/><rect x="40" y="88" width="40" height="12" rx="3" fill="#5f656c"/><text x="60" y="97.5" font-size="9" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">CEM II</text>';
+ if(k==='lapidei')return '<path d="M20 66 32 36 74 30 102 52 100 92 62 108 24 96z" fill="#eeedf1" stroke="#4f6a87" stroke-width="4"/><path d="M40 40q10 20 4 30t14 30M80 38q-6 18 6 30" stroke="#9aa8b8" stroke-width="2" fill="none"/>';
+ return '<rect x="12" y="40" width="96" height="62" rx="8" fill="#c4553a" stroke="#6e2414" stroke-width="4"/><rect x="18" y="46" width="84" height="8" rx="3" fill="#dd7a5c"/>';}
+function mascot(k,id){return `<svg class="mas" ${id?`id="${id}"`:''} data-k="${k}" viewBox="0 0 120 130" role="img" aria-label="${M[k].n}">
+ <line x1="18" y1="76" x2="4" y2="64" stroke="#22190f" stroke-width="5" stroke-linecap="round"/><line x1="102" y1="76" x2="116" y2="62" stroke="#22190f" stroke-width="5" stroke-linecap="round"/>
+ <line x1="45" y1="104" x2="42" y2="122" stroke="#22190f" stroke-width="5" stroke-linecap="round"/><line x1="75" y1="104" x2="78" y2="122" stroke="#22190f" stroke-width="5" stroke-linecap="round"/>
+ <ellipse cx="38" cy="124" rx="10" ry="5" fill="#22190f"/><ellipse cx="82" cy="124" rx="10" ry="5" fill="#22190f"/>
+ ${body(k)}
+ <path d="M30 36q30-34 60 0z" fill="#f4b400" stroke="#22190f" stroke-width="3"/><rect x="24" y="33" width="72" height="7" rx="3" fill="#f4b400" stroke="#22190f" stroke-width="3"/>
+ <circle cx="46" cy="64" r="10" fill="#fff" stroke="#22190f" stroke-width="2.5"/><circle cx="74" cy="64" r="10" fill="#fff" stroke="#22190f" stroke-width="2.5"/>
+ <circle class="pu" cx="46" cy="64" r="4.5" fill="#22190f"/><circle class="pu" cx="74" cy="64" r="4.5" fill="#22190f"/>
+ <circle cx="34" cy="80" r="5" fill="#ff7b8a" opacity=".55"/><circle cx="86" cy="80" r="5" fill="#ff7b8a" opacity=".55"/>
+ <path class="mh" d="M50 82q10 10 20 0" stroke="#22190f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+ <ellipse class="mo" cx="60" cy="86" rx="7" ry="8" fill="#22190f" style="display:none"/>
+ <g class="mk" style="display:none"><path d="M40 76q20-8 40 0v14q-20 10-40 0z" fill="#fff" stroke="#22190f" stroke-width="2.5"/><circle cx="60" cy="84" r="3" fill="#f4b400"/></g></svg>`}
+const ul=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+/* ---------- pagine ---------- */
+const book=document.getElementById('book'),nav=document.getElementById('nav');
+const GINO=[['casco','Casco','Testa protetta: qui servono le idee, non i bernoccoli.'],['occhiali','Occhiali','Ora vedo tutto. Anche l\'errore nella busta paga.'],['masc','Mascherina FFP3','La silice resta fuori, le battute escono lo stesso.'],['cuffie','Cuffie','Cosa? Non sento! Perfetto, era proprio lo scopo.'],['guanti','Guanti','Il cemento non mi avrà: mani salve dal cromo.'],['scarpe','Scarpe antinfortunistiche','Puntale d\'acciaio: i mattoni cadano pure.'],['infradito','Infradito','Gino, siamo in cava, non a Forte dei Marmi!'],['cravatta','Cravatta','Elegante. Ma la cravatta vicino alla sega a nastro... anche no.']];
+book.innerHTML=pages.map(([id,n])=>{
+ if(id==='copertina')return `<section class="page" id="p-copertina"><div class="inner cover"><div class="bub" style="margin-left:14px">Siamo la squadra dei materiali! Tocca uno di noi per cominciare: qui si impara con le dita.</div><div class="crew">${KEYS.map(k=>`<button data-go="${k}">${mascot(k)}<span>${M[k].n}</span></button>`).join('')}</div></div></section>`;
+ if(id==='gino')return `<section class="page" id="p-gino" style="--c:#2e8b57"><div class="inner"><h2>Vesti Gino per il turno</h2><div class="gino">${ginoSvg()}<div style="display:grid;gap:12px"><div class="bub" id="gb">Buongiorno! Sono Gino, entro in turno tra cinque minuti e sono in canottiera. Mi aiuti?</div><div class="kit">${GINO.map(g=>`<button data-dpi="${g[0]}">${g[1]}</button>`).join('')}</div><div class="info" id="gfin" hidden></div></div></div></div></section>`;
+ if(id==='sindacato')return `<section class="page" id="p-sindacato"><div class="inner"><h2>Un mattone da solo è un mattone. Tanti insieme sono un muro.</h2><div class="crew">${KEYS.map(k=>`<button data-go="${k}">${mascot(k)}</button>`).join('')}</div><div class="info"><h3>FILCA CISL</h3>${ul(['È la federazione CISL di legno, edilizia, cemento, lapidei, laterizi e affini.','Rivolgiti al delegato FILCA della tua azienda o alla sede territoriale più vicina.','Ti segue su buste paga, contestazioni, infortuni e malattie professionali, insieme al Patronato INAS e al CAF CISL.','Iscriversi vuol dire avere voce al tavolo quando si rinnova il contratto.'])}</div><div class="info"><h3>I diritti di tutti e quattro</h3>${ul(DIR)}</div></div></section>`;
+ const m=M[id];
+ return `<section class="page" id="p-${id}" style="--c:${m.c}"><div class="inner"><div class="top">${mascot(id)}<div class="bub">${m.hi}</div></div><h2>${m.n}: ${m.title}</h2>
+ <div class="stage" data-k="${id}"><canvas></canvas><canvas></canvas><canvas></canvas><div class="tip">${m.tip}</div><button class="act">Indossa la mascherina</button></div>
+ <ol class="tasks">${m.tasks.map(t=>`<li>${t}</li>`).join('')}</ol>
+ <div class="cards" hidden>${[['Come si lavora',m.lav],['Occhio ai rischi',m.ris],['I tuoi diritti',DIR]].map(([t,a])=>`<div class="env"><button aria-expanded="false">✉ ${t}</button><ul hidden>${a.map(x=>'<li>'+x+'</li>').join('')}</ul></div>`).join('')}</div></div></section>`;
+}).join('');
+function ginoSvg(){return `<svg viewBox="0 0 200 320" role="img" aria-label="Gino, l'operaio">
+ <rect x="70" y="200" width="24" height="90" rx="8" fill="#3b5b8c"/><rect x="106" y="200" width="24" height="90" rx="8" fill="#3b5b8c"/>
+ <g class="ls" id="L-infradito"><rect x="60" y="292" width="40" height="8" rx="4" fill="#ff5fa2"/><rect x="100" y="292" width="40" height="8" rx="4" fill="#ff5fa2"/></g>
+ <ellipse cx="80" cy="294" rx="18" ry="8" fill="#e9b48a"/><ellipse cx="120" cy="294" rx="18" ry="8" fill="#e9b48a"/>
+ <g class="ls" id="L-scarpe"><path d="M58 284h40v18H52q-4-10 6-18z" fill="#2b2b2b"/><path d="M102 284h40q10 8 6 18h-46z" fill="#2b2b2b"/><rect x="52" y="296" width="96" height="6" fill="#f4b400"/></g>
+ <rect x="62" y="110" width="76" height="100" rx="20" fill="#f2f2f2" stroke="#22190f" stroke-width="3"/><path d="M78 110q22 26 44 0" fill="#e9b48a"/>
+ <rect x="36" y="118" width="22" height="80" rx="11" fill="#e9b48a" transform="rotate(12 47 118)"/><rect x="142" y="118" width="22" height="80" rx="11" fill="#e9b48a" transform="rotate(-12 153 118)"/>
+ <g class="ls" id="L-guanti"><circle cx="38" cy="196" r="14" fill="#f4b400" stroke="#22190f" stroke-width="2.5"/><circle cx="162" cy="196" r="14" fill="#f4b400" stroke="#22190f" stroke-width="2.5"/></g>
+ <g class="ls" id="L-cravatta"><path d="M100 112l-8 8 8 60 8-60z" fill="#d62828"/></g>
+ <circle cx="100" cy="70" r="40" fill="#e9b48a" stroke="#22190f" stroke-width="3"/>
+ <circle cx="86" cy="64" r="4" fill="#22190f"/><circle cx="114" cy="64" r="4" fill="#22190f"/>
+ <path d="M76 84q12-10 24-2 12-8 24 2-12 6-24 0-12 6-24 0z" fill="#4a2c16"/><path d="M90 94q10 6 20 0" stroke="#22190f" stroke-width="3" fill="none"/>
+ <g class="ls" id="L-masc"><path d="M74 78q26-12 52 0v18q-26 16-52 0z" fill="#fff" stroke="#22190f" stroke-width="2.5"/><circle cx="100" cy="88" r="4" fill="#f4b400"/></g>
+ <g class="ls" id="L-occhiali"><rect x="72" y="54" width="56" height="20" rx="8" fill="#9fd3ff" fill-opacity=".6" stroke="#22190f" stroke-width="3"/></g>
+ <g class="ls" id="L-cuffie"><path d="M58 70q0-50 42-50t42 50" fill="none" stroke="#d62828" stroke-width="6"/><rect x="50" y="58" width="16" height="28" rx="7" fill="#d62828"/><rect x="134" y="58" width="16" height="28" rx="7" fill="#d62828"/></g>
+ <g class="ls" id="L-casco"><path d="M56 52q44-62 88 0z" fill="#f4b400" stroke="#22190f" stroke-width="3"/><rect x="48" y="48" width="104" height="9" rx="4" fill="#f4b400" stroke="#22190f" stroke-width="3"/></g></svg>`}
+nav.innerHTML=pages.map(([id,n])=>`<button data-go="${id}">${n}</button>`).join('');
+/* ---------- navigazione ---------- */
+let cur=0;const go=id=>document.getElementById('p-'+id).scrollIntoView({block:'nearest',inline:'start'});
+document.getElementById('prev').onclick=()=>go(pages[Math.max(0,cur-1)][0]);
+document.getElementById('next').onclick=()=>go(pages[Math.min(pages.length-1,cur+1)][0]);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')document.getElementById('next').click();if(e.key==='ArrowLeft')document.getElementById('prev').click()});
+book.addEventListener('scroll',()=>{cur=Math.round(book.scrollLeft/book.clientWidth);[...nav.children].forEach((b,i)=>b.setAttribute('aria-current',i===cur))});
+[...nav.children][0].setAttribute('aria-current',true);
+/* ---------- fumetti e solletico ---------- */
+function say(k,t,mouth){const p=document.getElementById('p-'+k);if(!p)return;const b=p.querySelector('.bub');if(b)b.textContent=t;const s=p.querySelector('.top .mas');if(s&&mouth!==false){s.querySelector('.mh').style.display='none';s.querySelector('.mo').style.display='';clearTimeout(s._t);s._t=setTimeout(()=>{s.querySelector('.mh').style.display='';s.querySelector('.mo').style.display='none'},700)}}
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+ const s=e.target.closest('.top .mas');if(s){const k=s.dataset.k;s.classList.remove('wob');void s.offsetWidth;s.classList.add('wob');S.giggle();vib([10,30,10,30,10]);s._j=((s._j||0)+1)%M[k].jokes.length;say(k,M[k].jokes[s._j])}
+ const en=e.target.closest('.env>button');if(en){const u=en.nextElementSibling,o=u.hidden;u.hidden=!o;en.setAttribute('aria-expanded',o);en.textContent=(o?'✉ ':'✉ ')+en.textContent.slice(2);S.pop()}});
+document.addEventListener('pointermove',e=>{document.querySelectorAll('.mas').forEach(s=>{const r=s.getBoundingClientRect();if(r.bottom<0||r.right<0||r.left>innerWidth)return;const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1;s.querySelectorAll('.pu').forEach((p,i)=>{p.setAttribute('cx',(i?74:46)+dx/d*4);p.setAttribute('cy',64+dy/d*4)})})});
+/* ---------- giochi ---------- */
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+function done(st,i){const li=st.page.querySelectorAll('.tasks li')[i];if(li.classList.contains('ok'))return;li.classList.add('ok');S.pop();
+ if([...st.page.querySelectorAll('.tasks li')].every(l=>l.classList.contains('ok'))){setTimeout(()=>{S.ding();vib([40,40,40,40,120]);st.page.querySelector('.cards').hidden=false;st.confetti();say(st.k,'Bravo! Si sono aperte tre buste qui sotto: toccale.')},350)}}
+const GAMES={
+legno:{init(s){const g=s.b,W=s.W,H=s.H,r=rnd(3);g.fillStyle='#a8692f';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=3){g.strokeStyle=`rgba(${70+r()*40},${35+r()*20},10,${.15+r()*.3})`;g.lineWidth=1+r()*2;g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,y+Math.sin(x/90+y/40)*6);g.stroke()}
+  g.fillStyle='rgba(50,25,5,.35)';for(let i=0;i<W*H/60;i++)g.fillRect(r()*W,r()*H,2+r()*5,1);g.fillStyle='#5a2e0e';g.beginPath();g.ellipse(W*.7,H*.45,26,11,0,0,7);g.fill();s.plane=0;s.knocks=0},
+ move(s,x,y,px,py){const g=s.b;g.lineCap='round';g.lineWidth=44;g.strokeStyle='rgba(250,212,160,.22)';g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke();s.plane+=Math.abs(x-px);
+  if(Math.random()<.35)s.parts.push({x,y,vx:(x-px)*.15+(Math.random()-.5)*3,vy:-3-Math.random()*3,a:0,va:.3,l:70,t:'curl'});s.fx(()=>noise(.07,1800,'bandpass',.25),[6]);
+  if(s.plane>2600)done(s,0)},
+ tap(s){s.knocks++;S.knock();vib([35]);s.el.classList.remove('shake');void s.el.offsetWidth;s.el.classList.add('shake');say('legno',['Toc toc! Chi è?','Il caporeparto? Arrivo!','Avanti, è aperto! (Tanto sono una porta.)'][Math.min(2,s.knocks-1)]);if(s.knocks>=3)done(s,1)}},
+cemento:{init(s){s.ang=0;s.acc=0;s.ph='mix';s.sign=0;this.swirl(s)},
+ swirl(s){const g=s.b,W=s.W,H=s.H,cx=W/2,cy=H/2,R=Math.hypot(W,H)/2;g.fillStyle='#8d9196';g.fillRect(0,0,W,H);for(let k=0;k<8;k++){g.beginPath();for(let r=0;r<R;r+=6){const a=s.ang+k*Math.PI/4+r/40;g.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}g.strokeStyle=k%2?'rgba(255,255,255,.16)':'rgba(40,40,45,.18)';g.lineWidth=14;g.stroke()}
+  const r=rnd(9);g.save();g.translate(cx,cy);g.rotate(s.ang);for(let i=0;i<260;i++){g.fillStyle=`rgba(${60+r()*80},${60+r()*80},${60+r()*80},.6)`;g.beginPath();g.arc((r()-.5)*W*1.3,(r()-.5)*H*1.6,1+r()*3,0,7);g.fill()}g.restore()},
+ move(s,x,y,px,py){if(s.ph==='mix'){const cx=s.W/2,cy=s.H/2;let d=Math.atan2(y-cy,x-cx)-Math.atan2(py-cy,px-cx);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;s.ang+=d;s.acc+=d;this.swirl(s);s.fx(S.slosh,[15]);
+   if(Math.abs(s.acc)>Math.PI*6){s.ph='sign';done(s,0);s.tip('Ora scrivi il tuo nome col dito nel cemento fresco.');say('cemento','Liscio come l\'olio! Adesso lasciami un autografo.')}}
+  else{const g=s.b;g.lineCap='round';g.strokeStyle='rgba(35,35,40,.55)';g.lineWidth=11;g.beginPath();g.moveTo(px,py);g.lineTo(x,y);g.stroke();g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=3;g.beginPath();g.moveTo(px-3,py-4);g.lineTo(x-3,y-4);g.stroke();s.sign+=Math.hypot(x-px,y-py);s.fx(()=>noise(.06,700,'bandpass',.2),[5]);
+   if(s.sign>700&&s.ph==='sign'){s.ph='set';setTimeout(()=>{s.b.fillStyle='rgba(220,220,215,.18)';s.b.fillRect(0,0,s.W,s.H);done(s,1);say('cemento','Ha fatto presa! La tua firma resta per sempre. O fino alla prossima demolizione.')},900)}}},
+ tap(){}},
+lapidei:{init(s){const g=s.b,W=s.W,H=s.H,r=rnd(5),gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#6b84a3');gr.addColorStop(1,'#3e5571');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const cx=W/2,u=Math.min(W,H)/320;g.fillStyle='#e6e4e8';g.fillRect(cx-90*u,H-40*u,180*u,40*u);g.fillStyle='#f4f3f6';g.beginPath();g.moveTo(cx-80*u,H-40*u);g.quadraticCurveTo(cx,H-120*u,cx+80*u,H-40*u);g.fill();g.fillRect(cx-22*u,H-130*u,44*u,40*u);
+  g.beginPath();g.ellipse(cx,H-185*u,62*u,72*u,0,0,7);g.fill();g.strokeStyle='#b9bcc6';g.lineWidth=3*u;g.beginPath();g.arc(cx-22*u,H-195*u,10*u,0,Math.PI);g.stroke();g.beginPath();g.arc(cx+22*u,H-195*u,10*u,0,Math.PI);g.stroke();
+  g.beginPath();g.moveTo(cx,H-195*u);g.lineTo(cx-8*u,H-165*u);g.lineTo(cx+4*u,H-163*u);g.stroke();g.beginPath();g.arc(cx,H-150*u,16*u,.2,Math.PI-.2);g.stroke();
+  g.fillStyle='#7f9a7a';for(let i=-5;i<=5;i++){g.beginPath();g.ellipse(cx+i*12*u,H-250*u+Math.abs(i)*5*u,8*u,14*u,i*.3,0,7);g.fill()}
+  for(let k=0;k<6;k++){g.strokeStyle=`rgba(150,160,175,${.3+r()*.4})`;g.lineWidth=1+r()*2;g.beginPath();let x=r()*W,y=0;g.moveTo(x,y);while(y<H){x+=(r()-.45)*30;y+=12+r()*20;g.lineTo(x,y)}g.stroke()}
+  const d=s.m;d.globalCompositeOperation='source-over';d.fillStyle='#9b8f80';d.fillRect(0,0,W,H);for(let i=0;i<W*H/30;i++){const v=120+r()*70;d.fillStyle=`rgb(${v},${v-8},${v-20})`;d.fillRect(r()*W,r()*H,2,2)}
+  d.fillStyle='#5b5146';d.font='800 22px "Baloo 2",sans-serif';d.textAlign='center';d.fillText('POLVERE',W/2,H/2);s.G=new Uint8Array(24*14);s.cl=0;s.mask=false;s.warn=false},
+ move(s,x,y,px,py){const d=s.m;d.globalCompositeOperation='destination-out';d.lineCap='round';d.lineWidth=56;d.beginPath();d.moveTo(px,py);d.lineTo(x,y);d.stroke();
+  const cw=s.W/24,ch=s.H/14;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const c=Math.floor(x/cw)+i,rr=Math.floor(y/ch)+j;if(c>=0&&c<24&&rr>=0&&rr<14&&Math.hypot((c+.5)*cw-x,(rr+.5)*ch-y)<30&&!s.G[rr*24+c]){s.G[rr*24+c]=1;s.cl++}}
+  for(let i=0;i<2;i++)s.parts.push({x,y,vx:(Math.random()-.5)*2,vy:-1-Math.random()*2,l:60,t:'dust'});
+  const f=s.cl/s.G.length;
+  if(f>.25&&!s.mask){if(!s.warn){s.warn=true;s.act.style.display='block';say('lapidei','Coff coff! Quanta polvere! Mettiti la mascherina, presto!')}s.fx(()=>{S.cough();vib([60,40,60])},null,600)}
+  else s.fx(()=>noise(.08,2600,'bandpass',.22),[4]);
+  if(f>.7&&s.mask){d.globalCompositeOperation='source-over';d.clearRect(0,0,s.W,s.H);done(s,0);say('lapidei','Taaac! Guarda che naso classico. Un capolavoro, come chi l\'ha scoperto.')}},
+ tap(){}},
+laterizi:{init(s){const W=s.W,H=s.H;s.bh=Math.max(24,Math.min(38,(H-60)/6));s.bw=Math.max(56,W/6.5);s.slots=[];for(let row=0;row<5;row++){const off=row%2?-s.bw/2:0;for(let x=off;x<W;x+=s.bw)s.slots.push({x,y:H-30-(row+1)*s.bh,w:s.bw})}s.next=0;s.placed=0;s.fall=[];this.draw(s)},
+ brick(g,b,h){const r=rnd(Math.floor(b.x*7+b.y*3)+11)(),v=r*30;g.fillStyle=`rgb(${176+v},${72+v/2},${48})`;g.fillRect(b.x+2,b.y+2,b.w-4,h-4);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(b.x+2,b.y+2,b.w-4,5);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(b.x+2,b.y+h-8,b.w-4,6)},
+ draw(s){const g=s.b,W=s.W,H=s.H,gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#8fd3ff');gr.addColorStop(1,'#fff3d6');g.fillStyle=gr;g.fillRect(0,0,W,H);g.fillStyle='#fff';[[.2,.2],[.7,.14]].forEach(([a,b])=>{g.beginPath();g.ellipse(W*a,H*b,40,14,0,0,7);g.ellipse(W*a+26,H*b-8,26,14,0,0,7);g.fill()});
+  g.fillStyle='#7a5a3a';g.fillRect(0,H-30,W,30);g.fillStyle='#c9b79c';g.fillRect(0,H-30-5*s.bh,W,5*s.bh);g.globalAlpha=.25;g.fillRect(0,0,0,0);g.globalAlpha=1;
+  g.fillStyle='rgba(255,255,255,.55)';s.slots.slice(s.placed).forEach(b=>{g.setLineDash([5,5]);g.strokeStyle='rgba(120,90,60,.35)';g.strokeRect(b.x+3,b.y+3,b.w-6,s.bh-6)});g.setLineDash([]);
+  for(let i=0;i<s.placed;i++)this.brick(g,s.slots[i],s.bh)},
+ drop(s){if(s.next>=s.slots.length)return;const b=s.slots[s.next++];s.fall.push({b,y:-s.bh,vy:2})},
+ tap(s){this.drop(s)},hold(s){this.drop(s)},
+ step(s,g){s.fall=s.fall.filter(f=>{f.vy+=1.1;f.y+=f.vy;if(f.y>=f.b.y){s.placed++;this.draw(s);S.thunk();vib([25]);for(let i=0;i<5;i++)s.parts.push({x:f.b.x+Math.random()*f.b.w,y:f.b.y+s.bh,vx:(Math.random()-.5)*3,vy:-Math.random()*2,l:30,t:'dust'});
+   if(s.placed%8===0)say('laterizi',['Su, su, che il muro cresce!','Un altro corso! Il capocantiere è commosso.','Se continui così ti nominano RSU.'][s.placed/8%3]);
+   if(s.placed===s.slots.length){done(s,0);say('laterizi','Muro finito! Adesso pausa caffè, è un diritto. (Sì, quella la decide il contratto.)')}return false}
+   this.brick(g,{x:f.b.x,y:f.y,w:f.b.w},s.bh);return true})}}};
+class Stage{constructor(el){this.el=el;this.k=el.dataset.k;this.page=el.closest('.page');this.game=GAMES[this.k];[this.cb,this.cm,this.cf]=el.querySelectorAll('canvas');this.parts=[];this.act=el.querySelector('.act');this.tipEl=el.querySelector('.tip');this.lastFx=0;
+  this.act.onclick=e=>{e.stopPropagation();this.mask=true;this.act.style.display='none';S.ding();done(this,1);this.page.querySelector('.top .mk').style.display='';say('lapidei','Ah, ora si respira! Continua pure a scoprirmi.',false)};
+  this.act.addEventListener('pointerdown',e=>e.stopPropagation());
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.act'))return;A();const p=this.pt(e);this.last=p;this.start=p;this.moved=0;el.setPointerCapture(e.pointerId);if(this.game.hold){this.ht=setTimeout(()=>{this.hi=setInterval(()=>this.game.hold(this),130)},350)}});
+  el.addEventListener('pointermove',e=>{if(!this.last)return;const p=this.pt(e);this.moved+=Math.hypot(p[0]-this.last[0],p[1]-this.last[1]);if(this.moved>6)this.tipEl.style.opacity=.0;this.game.move&&this.moved>6&&this.game.move(this,p[0],p[1],this.last[0],this.last[1]);this.last=p});
+  const up=()=>{clearTimeout(this.ht);const held=!!this.hi;clearInterval(this.hi);this.hi=null;if(this.last&&this.moved<8&&!held)this.game.tap(this);this.last=null};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  new ResizeObserver(()=>this.size()).observe(el)}
+ pt(e){const r=this.el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+ size(){const W=this.el.clientWidth,H=this.el.clientHeight;if(!W||(W===this.W&&H===this.H))return;this.W=W;this.H=H;const d=devicePixelRatio||1;[this.cb,this.cm,this.cf].forEach(c=>{c.width=W*d;c.height=H*d;c.getContext('2d').setTransform(d,0,0,d,0,0)});this.b=this.cb.getContext('2d');this.m=this.cm.getContext('2d');this.f=this.cf.getContext('2d');this.game.init(this)}
+ fx(fn,v,gap){const n=performance.now();if(n-this.lastFx<(gap||90))return;this.lastFx=n;fn();if(v)vib(v)}
+ tip(t){this.tipEl.textContent=t;this.tipEl.style.opacity=1}
+ confetti(){const cols=['#f4b400',this.page.style.getPropertyValue('--c'),'#fff','#2e8b57'];for(let i=0;i<80;i++)this.parts.push({x:this.W/2,y:this.H/2,vx:(Math.random()-.5)*14,vy:-Math.random()*12,l:90,t:'conf',c:cols[i%4],a:Math.random()*6})}
+ frame(){const g=this.f;if(!g)return;g.clearRect(0,0,this.W,this.H);if(this.game.step)this.game.step(this,g);
+  this.parts=this.parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.l--;
+   if(p.t==='curl'){p.vy+=.25;p.a+=p.va;g.strokeStyle='#f1c58f';g.lineWidth=3;g.beginPath();for(let t=0;t<9;t+=.4)g.lineTo(p.x+Math.cos(t+p.a)*t*1.4,p.y+Math.sin(t+p.a)*t*1.4);g.stroke()}
+   else if(p.t==='dust'){p.vy*=.97;g.fillStyle=`rgba(200,190,175,${p.l/60})`;g.beginPath();g.arc(p.x,p.y,3+(60-p.l)/10,0,7);g.fill()}
+   else{p.vy+=.35;p.a+=.2;g.fillStyle=p.c;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillRect(-5,-3,10,6);g.restore()}
+   return p.l>0&&p.y<this.H+20})}}
+const stages=[...document.querySelectorAll('.stage')].map(el=>new Stage(el));
+const loop=()=>{stages.forEach(s=>s.frame());requestAnimationFrame(loop)};loop();
+/* ---------- Gino ---------- */
+const gb=document.getElementById('gb');let worn=0;
+document.querySelectorAll('[data-dpi]').forEach(b=>b.onclick=()=>{A();const id=b.dataset.dpi,it=GINO.find(g=>g[0]===id),L=document.getElementById('L-'+id),fake=id==='infradito'||id==='cravatta';gb.textContent=it[2];
+ if(fake){L.classList.add('on');S.boing();vib([80,60,80]);setTimeout(()=>L.classList.remove('on'),1600);return}
+ if(b.classList.contains('on'))return;b.classList.add('on');L.classList.add('on');S.pop();vib([20]);worn++;
+ if(worn===6){setTimeout(()=>{S.ding();vib([40,40,120]);gb.textContent='Pronto per il turno! E grazie: mi sento un supereroe del cantiere.';const f=document.getElementById('gfin');f.hidden=false;f.innerHTML='<h3>Prima dei DPI, però...</h3>'+ul(['I dispositivi di protezione sono l\'ultima difesa: prima vengono aspirazione, lavoro a umido, macchine sicure e buona organizzazione.','I DPI li fornisce l\'azienda, gratis, e deve formarti a usarli.','Se un DPI è rotto, scomodo o manca, dillo al tuo RLS.'])},400)}});
+}
+</script></body></html>
